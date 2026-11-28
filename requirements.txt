@@ -2,3 +2,4 @@ httpx
 pandas
 pytest
 ruff
+lxml
