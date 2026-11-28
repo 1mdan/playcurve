@@ -110,7 +110,7 @@ def early_access_uplift() -> dict:
     if not ups:
         return {"n": 0, "median_x": None, "share_up": None}
     u = pd.Series(ups)
-    return {"n": int(len(u)), "median_x": float(u.median()), "share_up": float((u > 1).mean())}
+    return {"n": len(u), "median_x": float(u.median()), "share_up": float((u > 1).mean())}
 
 
 def analyze(appid: int) -> dict | None:
