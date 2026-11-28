@@ -155,13 +155,21 @@ def analyze(appid: int) -> dict | None:
             "features": feat,
         }
 
-    r3 = h.loc[h["k"] == 3, "retention"]
+        r3 = h.loc[h["k"] == 3, "retention"]
     actual = None
-    if not r3.empty:
+    if gap is not None and 0 <= gap <= 2 and not r3.empty:
         actual = {
             "retention_m4": float(r3.iloc[0]),
             "survived": bool(r3.iloc[0] >= bundle["threshold"]),
         }
+
+    launch_uplift = None
+    if gap is not None and gap < -1:
+        rm = release.to_period("M").to_timestamp()
+        prev = rm - pd.DateOffset(months=1)
+        s = h.set_index("month")["avg_players"]
+        if rm in s.index and prev in s.index and s[prev] > 0:
+            launch_uplift = {"x": float(s[rm] / s[prev]), "month": rm.strftime("%Y-%m")}
 
     return {
         "appid": appid,
@@ -173,6 +181,7 @@ def analyze(appid: int) -> dict | None:
         "warnings": warnings,
         "prediction": prediction,
         "actual": actual,
+        "launch_uplift": launch_uplift,
         "series": [
             {
                 "month": r.month.strftime("%Y-%m"),

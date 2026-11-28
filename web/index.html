@@ -180,12 +180,19 @@ function renderGame(g) {
        Модель бачить лише перші два місяці.${p.reliable ? "" : " <b>Прогноз ненадійний.</b>"}</p>`
     : `<h3>Прогноз моделі</h3><p class="hint">Недоступний для цієї гри.</p>`;
 
-  $("actual").innerHTML = g.actual
-    ? `<h3>Що було насправді</h3>
+    if (g.actual) {
+    $("actual").innerHTML = `<h3>Що було насправді</h3>
        <div class="big">${pct(g.actual.retention_m4)}</div>
        <p>${g.actual.survived ? "Гра втримала аудиторію" : "Гра не втримала аудиторію"} (поріг ${pct(thr)})</p>
-       <p class="hint">Онлайн 4-го місяця відносно першого місяця в даних.</p>`
-    : `<h3>Що було насправді</h3><p class="hint">Для 4-го місяця ще немає даних.</p>`;
+       <p class="hint">Онлайн 4-го місяця відносно першого місяця в даних.</p>`;
+  } else if (g.launch_uplift) {
+    $("actual").innerHTML = `<h3>Реліз 1.0 як «другий запуск»</h3>
+       <div class="big">×${g.launch_uplift.x.toFixed(1)}</div>
+       <p>Онлайн у ${esc(g.launch_uplift.month)} відносно попереднього місяця</p>
+       <p class="hint">Для ігор із довгою історією до релізу оцінка «втримала / не втримала» не рахується: перший місяць у даних не є запуском.</p>`;
+  } else {
+    $("actual").innerHTML = `<h3>Що було насправді</h3><p class="hint">Недоступно: для 4-го місяця немає даних або невідома дата релізу.</p>`;
+  }
 
   drawOnline();
   drawRetention();
