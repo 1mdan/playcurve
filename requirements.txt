@@ -8,3 +8,6 @@ ipykernel
 matplotlib
 
 scikit-learn
+
+fastapi
+uvicorn[standard]
