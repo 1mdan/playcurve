@@ -1,8 +1,12 @@
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Query
+from fastapi.responses import FileResponse
 
 from . import service
+
+WEB_DIR = Path(__file__).resolve().parent.parent / "web"
 
 
 @asynccontextmanager
@@ -14,6 +18,11 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="PlayCurve", lifespan=lifespan)
+
+
+@app.get("/", include_in_schema=False)
+def index():
+    return FileResponse(WEB_DIR / "index.html")
 
 
 @app.get("/api/search")
