@@ -28,15 +28,30 @@ def call(fn, client, app_id):
     return None, "error"
 
 
-def stage_games(pages):
+def fetch_page_with_retry(client, page, attempts=3):
+    for attempt in range(1, attempts + 1):
+        try:
+            data = sources.fetch_steamspy_page(client, page)
+            if data:
+                return data
+            print(f"  сторінка {page}: порожня відповідь")
+        except (httpx.HTTPError, ValueError) as e:
+            print(f"  сторінка {page}: {type(e).__name__}")
+        if attempt < attempts:
+            print("  пауза 90 с, повтор")
+            time.sleep(90)
+    return None
+
+
+def stage_games(pages, start=0):
     conn = db.get_conn()
     with httpx.Client(timeout=60) as client:
-        for page in range(pages):
-            if page:
-                time.sleep(62)  # SteamSpy: 1 запит `all` на хвилину
-            data = sources.fetch_steamspy_page(client, page)
-            if not data:
-                print("порожня відповідь (можливо, ліміт), зупиняюсь")
+        for page in range(start, start + pages):
+            if page != start:
+                time.sleep(65)  # SteamSpy: 1 запит `all` на хвилину
+            data = fetch_page_with_retry(client, page)
+            if data is None:
+                print(f"сторінка {page}: не вдалося отримати, зупиняюсь. Повтори: --start {page}")
                 break
             rows = []
             for g in data.values():
@@ -146,6 +161,7 @@ def main():
     sub = p.add_subparsers(dest="cmd", required=True)
     g = sub.add_parser("games")
     g.add_argument("--pages", type=int, default=3)
+    g.add_argument("--start", type=int, default=0)
     d = sub.add_parser("details")
     d.add_argument("--limit", type=int, default=100000)
     h = sub.add_parser("history")
@@ -154,7 +170,7 @@ def main():
     args = p.parse_args()
 
     if args.cmd == "games":
-        stage_games(args.pages)
+        stage_games(args.pages, args.start)
     elif args.cmd == "details":
         stage_details(args.limit)
     elif args.cmd == "history":
