@@ -11,3 +11,6 @@ scikit-learn
 
 fastapi
 uvicorn[standard]
+
+streamlit==1.67.0
+altair

@@ -193,3 +193,15 @@ def analyze(appid: int) -> dict | None:
             for r in h.itertuples()
         ],
     }
+
+
+def all_games() -> list[dict]:
+    with closing(sqlite3.connect(DB_PATH)) as c:
+        c.row_factory = sqlite3.Row
+        rows = c.execute(
+            """
+            SELECT appid, name, release_date FROM games
+            WHERE history_status = 'ok' ORDER BY owners_min DESC
+            """
+        ).fetchall()
+    return [dict(r) for r in rows]
