@@ -30,6 +30,7 @@ st.markdown(
         background-size: 26px 26px;
     }
     .block-container { max-width: 1180px; padding-top: 3rem; padding-bottom: 5rem; }
+    .stApp a { color: #f59e0b !important; }
     .stApp h1, .stApp h2, .stApp h3 {
         font-family: 'Fraunces', Georgia, serif !important;
         font-weight: 700; letter-spacing: -0.01em;
@@ -97,18 +98,19 @@ with left:
         "з вибірки.</p>",
         unsafe_allow_html=True,
     )
-    m1, m2, m3 = st.columns(3)
-    m1.metric("Ігор у вибірці", len(games))
-    m2.metric(
-        "Безкоштовні vs платні",
-        f"{pct(curves['median_ret3']['free'])} vs {pct(curves['median_ret3']['paid'])}",
-        help="Медіана частки онлайну першого місяця, що збереглась на 4-й місяць.",
-    )
-    m3.metric(
-        "Реліз 1.0: ріст онлайну",
-        f"×{ea['median_x']:.1f}" if ea["n"] else "—",
-        help="Медіанне відношення онлайну в місяць релізу до попереднього місяця.",
-    )
+    m1, m2, m3, m4 = st.columns(4)
+m1.metric("Ігор у вибірці", len(games))
+m2.metric(
+    "Безкоштовні, 4-й місяць",
+    pct(curves["median_ret3"]["free"]),
+    help="Медіана частки онлайну першого місяця, що збереглась на 4-й місяць.",
+)
+m3.metric("Платні, 4-й місяць", pct(curves["median_ret3"]["paid"]))
+m4.metric(
+    "Реліз 1.0: ріст онлайну",
+    f"×{ea['median_x']:.1f}" if ea["n"] else "—",
+    help="Медіанне відношення онлайну в місяць релізу до попереднього місяця.",
+)
 with right:
     st.markdown(
         f"<div class='bignum'>{lost3}%</div>"
@@ -118,7 +120,7 @@ with right:
     )
     decay = (
         alt.Chart(all_curve)
-        .mark_area(color=AMBER, fillOpacity=0.2, line=True)
+        .mark_area(color=AMBER, fillOpacity=0.2, line={"color": AMBER, "strokeWidth": 2.5})
         .encode(
             x=alt.X(
                 "k:Q", title="Місяців від першого місяця в даних", axis=alt.Axis(tickCount=6)
@@ -237,21 +239,22 @@ with a:
     )
 with b:
     auc_df = pd.DataFrame(AUC, columns=["name", "auc"])
-    base = alt.Chart(auc_df).encode(
-        y=alt.Y("name:N", sort=None, title=None, axis=alt.Axis(labelLimit=280)),
-        x=alt.X(
-            "auc:Q",
-            title="ROC AUC (крос-валідація)",
-            scale=alt.Scale(domain=[0.5, 1.0], nice=False),
-        ),
+    auc_df["start"] = 0.5
+    scale = alt.Scale(domain=[0.5, 1.0], nice=False)
+    y = alt.Y("name:N", sort=None, title=None, axis=alt.Axis(labelLimit=300))
+    base = alt.Chart(auc_df).encode(y=y)
+    stem = base.mark_rule(color=DOMAIN, strokeWidth=3).encode(
+        x=alt.X("start:Q", scale=scale, title="ROC AUC (крос-валідація)"),
+        x2="auc:Q",
     )
-    bars = base.mark_bar(size=22).encode(
-        color=alt.condition(alt.datum.auc >= 0.88, alt.value(AMBER), alt.value(MUTED))
+    dots = base.mark_circle(size=170, opacity=1).encode(
+        x=alt.X("auc:Q", scale=scale),
+        color=alt.condition(alt.datum.auc >= 0.88, alt.value(AMBER), alt.value(MUTED)),
     )
-    labels = base.mark_text(align="left", dx=6, color=LIGHT).encode(
-        text=alt.Text("auc:Q", format=".2f")
+    labels = base.mark_text(align="left", dx=12, color=LIGHT).encode(
+        x=alt.X("auc:Q", scale=scale), text=alt.Text("auc:Q", format=".2f")
     )
-    show(clean(alt.layer(bars, labels).properties(height=260)))
+    show(clean(alt.layer(stem, dots, labels).properties(height=280)))
 
 # ---------- 04: конкретна гра ----------
 eyebrow("04 · Перевір гру")
