@@ -108,9 +108,14 @@ def early_access_uplift() -> dict:
         if rm in s.index and prev in s.index and s[prev] > 0:
             ups.append(s[rm] / s[prev])
     if not ups:
-        return {"n": 0, "median_x": None, "share_up": None}
+        return {"n": 0, "median_x": None, "share_up": None, "values": []}
     u = pd.Series(ups)
-    return {"n": len(u), "median_x": float(u.median()), "share_up": float((u > 1).mean())}
+    return {
+        "n": len(u),
+        "median_x": float(u.median()),
+        "share_up": float((u > 1).mean()),
+        "values": [float(v) for v in u],
+    }
 
 
 def analyze(appid: int) -> dict | None:
